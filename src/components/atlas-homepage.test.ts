@@ -9,7 +9,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const homepage = readFileSync(join(root, "src/components/atlas-homepage.tsx"), "utf8");
 const header = readFileSync(join(root, "src/components/site-header.tsx"), "utf8");
 const footer = readFileSync(join(root, "src/components/site-footer.tsx"), "utf8");
-const hero = homepage.slice(homepage.indexOf("atlas-hero-copy"), homepage.indexOf("atlas-hero-art"));
+const hero = homepage.slice(homepage.indexOf("atlas-hero-copy"), homepage.indexOf("atlas-home-plans atlas-wrap"));
+const plans = homepage.slice(homepage.indexOf("atlas-home-plans atlas-wrap"), homepage.indexOf("atlas-principles"));
 const bottomBar = homepage.slice(homepage.indexOf("atlas-bottom-bar"));
 
 test("AFE homepage catalyst hero speaks cash and follow-up in English and Spanish", () => {
@@ -24,14 +25,18 @@ test("AFE homepage catalyst hero speaks cash and follow-up in English and Spanis
   assert.doesNotMatch(homepage, /agentic/i);
 });
 
-test("AFE homepage hero has one gold trial button, the after-day-7 path, and an optional assessment", () => {
+test("AFE homepage gives the free trial priority and keeps payment and assessment below the demo", () => {
   assert.match(hero, /atlas-button gold/);
   assert.match(homepage, /trial:\s*"Start 7-day free trial"/);
   assert.match(hero, /\{t\.trial\}/);
   assert.match(hero, /\/start-trial/);
   assert.equal([...hero.matchAll(/atlas-button/g)].length, 1);
   assert.match(hero, /atlas-hero-path/);
-  assert.match(hero, /\{t\.afterTrial\}/);
+  assert.match(hero, /\{t\.trialNote\}/);
+  assert.match(homepage, /trialNote: "No card required\."/);
+  assert.match(homepage, /trialNote: "No se requiere tarjeta\."/);
+  assert.match(plans, /\{t\.afterTrial\}/);
+  assert.doesNotMatch(hero, /planPaymentLinks|atlasSetupFeeNote|\{t\.afterTrial\}|\/assessment/);
   assert.match(homepage, /ATLAS_QUICKSTART_AFTER_TRIAL\.en/);
   assert.match(homepage, /ATLAS_QUICKSTART_AFTER_TRIAL\.es/);
   assert.equal(
@@ -40,19 +45,31 @@ test("AFE homepage hero has one gold trial button, the after-day-7 path, and an 
   );
   assert.match(ATLAS_QUICKSTART_AFTER_TRIAL.es, /QuickStart/);
   assert.doesNotMatch(homepage, /\$500|2 weeks free|2 semanas gratis/);
-  assert.match(hero, /atlas-hero-optional/);
-  assert.match(hero, /\/assessment/);
+  assert.match(plans, /atlas-hero-optional/);
+  assert.match(plans, /\/assessment/);
   assert.match(homepage, /Not sure yet\?/);
   assert.match(homepage, /Take the optional business assessment/);
   assert.match(homepage, /¿Aún no estás seguro\?/);
   assert.match(homepage, /Haz la evaluación opcional del negocio/);
-  assert.doesNotMatch(hero, /atlas-hero-link|atlas-hero-call|See how the desk works|tel:|Create account|Call today/);
+  assert.doesNotMatch(hero, /atlas-hero-call|tel:|Create account|Call today/);
   assert.doesNotMatch(hero, /atlas-button outline/);
   assert.doesNotMatch(hero, /Deleana|346-544-8697|SIS Custom Creations/);
   assert.doesNotMatch(homepage, /2 months|two months|dos meses/i);
 });
 
-test("AFE homepage hero shows Starter Growth Pro Elite prices from the public pricing source", () => {
+test("AFE homepage shows the bilingual Hunter example before pricing", () => {
+  assert.match(hero, /href="#hunter-preview"/);
+  assert.match(hero, /id="hunter-preview"/);
+  assert.match(hero, /src="\/marketing\/desk-stills\/hunter-review-pile\.webp"/);
+  assert.match(hero, /\{t\.demoSteps\.map/);
+  assert.match(homepage, /demoLink: "See how it works"/);
+  assert.match(homepage, /demoLink: "Mira cómo funciona"/);
+  assert.match(homepage, /demoSteps: \["Find a business", "Save the prospect", "Set a follow-up"\]/);
+  assert.match(homepage, /demoSteps: \["Encuentra un negocio", "Guarda el prospecto", "Programa un seguimiento"\]/);
+  assert.ok(homepage.indexOf('id="hunter-preview"') < homepage.indexOf('id="atlas-home-plans-title"'));
+});
+
+test("AFE homepage plans use the unchanged public pricing and checkout links", () => {
   const basic = atlasPublicPricingPlans.find((plan) => plan.slug === "basic");
   const grow = atlasPublicPricingPlans.find((plan) => plan.slug === "grow");
   const pro = atlasPublicPricingPlans.find((plan) => plan.slug === "unlimited");
@@ -73,13 +90,13 @@ test("AFE homepage hero shows Starter Growth Pro Elite prices from the public pr
   assert.equal(elite?.setupFee, 749);
   assert.equal(grow?.featured, true);
   assert.equal(elite?.cta, "Choose Elite");
-  assert.match(hero, /planPaymentLinks\[plan\.slug\]/);
-  assert.match(hero, /t\.choose/);
-  assert.match(hero, /atlasPublicPricingPlans\.map/);
-  assert.match(hero, /atlas-hero-plans/);
-  assert.match(hero, /\$\{plan\.monthlyPrice\}/);
-  assert.match(hero, /atlasSetupFeeNote/);
-  assert.match(hero, /plan\.featured/);
+  assert.match(plans, /planPaymentLinks\[plan\.slug\]/);
+  assert.match(plans, /t\.choose/);
+  assert.match(plans, /atlasPublicPricingPlans\.map/);
+  assert.match(plans, /atlas-home-plan-grid/);
+  assert.match(plans, /\$\{plan\.monthlyPrice\}/);
+  assert.match(plans, /atlasSetupFeeNote/);
+  assert.match(plans, /plan\.featured/);
   assert.doesNotMatch(
     atlasPublicPricingPlans.map((plan) => `${plan.name} ${plan.features.join(" ")} ${plan.usageAllowance}`).join("\n"),
     /\bUnlimited\b/,
