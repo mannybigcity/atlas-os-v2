@@ -1,3 +1,4 @@
+import { AtlasCrmBriefs } from "@/components/lions-den/atlas-crm-briefs";
 import { ClientPilotWorkspace } from "@/components/client-pilot-workspace";
 import { ClientWorkspaceScreen } from "@/components/client-workspace-screen";
 import { LionsDenBoardScreen } from "@/components/lions-den/lions-den-board-screen";
@@ -80,6 +81,9 @@ export async function FollowUpDeskScreen({
   if (!isQTimeWorkspaceSlug(primaryOrganization?.slug)) {
     return (
       <LionsDenBoardScreen board={board} workspace={workspace}>
+        {board === "follow-up" && primaryOrganization && !workspace.readOnly && !workspace.clientView ? (
+          <AtlasCrmBriefs organizationId={primaryOrganization.id} spanish={spanish} />
+        ) : null}
         <LionsDenFollowUpBoard
           allowDraftControls={allowDraftControls}
           amanda={forClientView(workspace.clientView, amanda)}
