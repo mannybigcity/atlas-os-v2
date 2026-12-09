@@ -23,6 +23,8 @@ import {
 import { MICAH_TALK_EVENT, type MicahTalkDetail } from "@/lib/lions-den/micah-starter-week";
 import { ATLAS_STAFF_PROMPT_LIMIT, composeAtlasStaffPrompt } from "@/lib/lions-den/atlas-staff-prompt";
 import { atlasStaffCanSend } from "@/lib/lions-den/atlas-staff-send";
+import { askAtlasTodayIntent, type AskAtlasTodayIntent } from "@/lib/lions-den/ask-atlas-today";
+import { lionsDenHref } from "@/lib/lions-den/client-hub";
 import { atlasDeskNextHref } from "@/lib/lions-den/atlas-desk-route";
 import {
   atlasAskUsageFromCounts,
@@ -44,6 +46,9 @@ type AtlasStaffPaneProps = {
   compact?: boolean;
   sampleDesk?: boolean;
   fileQueueBridge?: boolean;
+  previewOrgSlug?: string;
+  workspaceSlug?: string;
+  clientView?: boolean;
 };
 
 type SpeechRecognitionLike = {
@@ -76,10 +81,17 @@ export function AtlasStaffPane({
   dailyUsage,
   sampleDesk = false,
   fileQueueBridge = false,
+  previewOrgSlug,
+  workspaceSlug,
+  clientView = false,
 }: AtlasStaffPaneProps) {
   const language = useSiteLanguage();
   const spanish = language === "es";
   const router = useRouter();
+  const followUpHref = (intent: AskAtlasTodayIntent) => lionsDenHref(
+    intent === "calls" ? "/client" : "/client/david",
+    previewOrgSlug, workspaceSlug, clientView,
+  );
   const [state, formAction, pending] = useActionState(
     submitClientAiRequest,
     initialClientAiActionState,
@@ -199,6 +211,7 @@ export function AtlasStaffPane({
     if (state.status === "idle") return;
     const navKey = `${state.requestId ?? ""}:${state.status}:${state.routedTo ?? ""}:${state.answer ?? ""}`;
     if (lastNavKeyRef.current === navKey) return;
+    if (state.todayIntent) return;
     const href = atlasDeskNextHref({
       prompt: lastPromptRef.current,
       routedTo: state.routedTo,
@@ -209,7 +222,7 @@ export function AtlasStaffPane({
     lastNavKeyRef.current = navKey;
     router.push(href);
     if (href === "/client/micah") router.refresh();
-  }, [router, state.answer, state.requestId, state.routedTo, state.scopeStatus, state.status]);
+  }, [router, state.answer, state.requestId, state.routedTo, state.scopeStatus, state.status, state.todayIntent]);
 
   function toggleMic() {
     if (capped) return;
@@ -253,6 +266,7 @@ export function AtlasStaffPane({
     if (fileQueueBridge) bridgeFlightRef.current += 1;
     const formData = new FormData(form);
     formData.set("prompt", prompt);
+    formData.set("lang", language);
     formAction(formData);
   }
 
@@ -301,16 +315,19 @@ export function AtlasStaffPane({
                 : ATLAS_STAFF_EMPTY_EN}
           </p>
         ) : null}
-        {thread.map((item) => (
-          <article className="space-y-1.5" key={item.id}>
-            <p className="ml-6 rounded-2xl rounded-br-sm bg-white px-2.5 py-1.5 text-xs leading-5 text-[#071b42] ring-1 ring-[#ece7d8]">
-              {item.prompt}
-            </p>
-            <p className="mr-4 rounded-2xl rounded-bl-sm bg-[#071b42] px-2.5 py-1.5 text-xs leading-5 text-white">
-              <ThreadAnswer routedTo={item.routedTo} spanish={spanish} text={stripAtlasBridgeOpsNote(item.response)} />
-            </p>
-          </article>
-        ))}
+        {thread.map((item) => {
+          const todayIntent = item.status === "succeeded" && item.routedTo === "david" ? askAtlasTodayIntent(item.prompt) : null;
+          return (
+            <article className="space-y-1.5" key={item.id}>
+              <p className="ml-6 rounded-2xl rounded-br-sm bg-white px-2.5 py-1.5 text-xs leading-5 text-[#071b42] ring-1 ring-[#ece7d8]">
+                {item.prompt}
+              </p>
+              <p className="mr-4 rounded-2xl rounded-bl-sm bg-[#071b42] px-2.5 py-1.5 text-xs leading-5 text-white">
+                <ThreadAnswer deskHref={todayIntent ? followUpHref(todayIntent) : undefined} routedTo={item.routedTo} spanish={spanish} text={stripAtlasBridgeOpsNote(item.response)} />
+              </p>
+            </article>
+          );
+        })}
         {state.status !== "idle" ? (
           <article className="space-y-1.5">
             {state.error ? (
@@ -320,7 +337,7 @@ export function AtlasStaffPane({
             ) : null}
             {state.answer ? (
               <p className="mr-4 rounded-2xl rounded-bl-sm bg-[#071b42] px-2.5 py-1.5 text-xs leading-5 text-white">
-                <ThreadAnswer routedTo={state.routedTo} spanish={spanish} text={stripAtlasBridgeOpsNote(state.answer)} />
+                <ThreadAnswer deskHref={state.todayIntent ? followUpHref(state.todayIntent) : undefined} routedTo={state.routedTo} spanish={spanish} text={stripAtlasBridgeOpsNote(state.answer)} />
               </p>
             ) : null}
           </article>
@@ -438,10 +455,12 @@ export function AtlasStaffPane({
 }
 
 function ThreadAnswer({
+  deskHref,
   text,
   routedTo,
   spanish,
 }: {
+  deskHref?: string;
   text: string;
   routedTo: ClientAiRole | null;
   spanish: boolean;
@@ -455,7 +474,12 @@ function ThreadAnswer({
           {line}
         </span>
       ) : null}
-      {body}
+      <span className="whitespace-pre-line break-words">{body}</span>
+      {deskHref ? (
+        <Link className="mt-2 block font-semibold text-[#f5b932] underline" href={deskHref}>
+          {spanish ? "Ver la lista completa" : "View the full list"}
+        </Link>
+      ) : null}
     </>
   );
 }

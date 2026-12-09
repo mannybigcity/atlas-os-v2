@@ -228,6 +228,7 @@ export async function LionsDenClientHub({
         </main>
 
         <AtlasStaffRail
+          clientView={clientView}
           compact
           dailyUsage={aiUsage}
           fileQueueBridge={atlasBridgeUiEnabled({
@@ -243,7 +244,9 @@ export async function LionsDenClientHub({
           initialLanguage={language}
           organizationId={organizationId ?? ""}
           organizationName={orgLabel || portalName}
+          previewOrgSlug={previewOrgSlug}
           requests={aiRequests}
+          workspaceSlug={workspaceSlug}
           sampleDesk={isAfeCrmDemoOrganization({ name: organizationName, slug: organizationSlug || workspaceSlug })}
         />
       </div>

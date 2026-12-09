@@ -125,6 +125,7 @@ function createHarness(options: {
   email?: string;
   memberships?: ClientAiRequestDeps["getUserMemberships"];
   generate?: ClientAiRequestDeps["generateStructuredText"];
+  todayRecords?: ClientAiRequestDeps["getAskAtlasTodayRecords"];
   generateError?: unknown;
   dashboard?: Awaited<ReturnType<ClientAiRequestDeps["getClientDashboardData"]>>;
   runHunterChatSearch?: ClientAiRequestDeps["runHunterChatSearch"];
@@ -200,6 +201,7 @@ function createHarness(options: {
     },
     generateStructuredText: generate,
     getClientDashboardData: async () => options.dashboard ?? emptyDashboard(),
+    getAskAtlasTodayRecords: options.todayRecords ?? (async () => []),
     loadRoleMarkdown: async (role) => {
       markdownRoles.push(role);
       return `# ${role}\n`;
@@ -735,7 +737,7 @@ test("Who do I call today stays in scope and workspace includes published phones
     isSuperAdmin: true,
     dashboard: dashboardWithProspects(),
   });
-  const result = await submit(initialClientAiActionState, askForm("Who do I call today?"));
+  const result = await submit(initialClientAiActionState, askForm("What should I say when I call ABC Plumbing today?"));
   assert.equal(result.status, "success");
   assert.equal(result.routedTo, "david");
   assert.doesNotMatch(String(result.answer), /I only work this desk/);
@@ -757,7 +759,7 @@ test("DAVID fallback lists published phones and never invents missing ones", asy
     dashboard: dashboardWithProspects(),
     generateError: new IntegrationRequestError("openai", "incomplete_response"),
   });
-  const result = await submit(initialClientAiActionState, askForm("Who do I call today?"));
+  const result = await submit(initialClientAiActionState, askForm("What should I say when I call ABC Plumbing today?"));
   assert.equal(result.status, "success");
   assert.equal(result.routedTo, "david");
   assert.match(String(result.answer), /ABC Plumbing/);
@@ -850,3 +852,45 @@ test("Hunter Places path does not enter the file queue", async () => {
   assert.equal(stats().generateCalls, 0);
 });
 
+
+
+test("Manny’s routine question answers from the authorized workspace without a model call", async () => {
+  const reads: string[] = [];
+  const { submit, stats } = createHarness({
+    todayRecords: async (organizationId) => {
+      reads.push(organizationId);
+      return [
+        {id:"dent",name:"QA Dent",stage:"contacted",dueDate:"2020-01-01",phone:"281-555-0147"},
+        {id:"pave",name:"QA Paving",stage:"responded",dueDate:"2020-01-01",phone:"281-555-0148"},
+        {id:"cold",name:"QA Cold",stage:"ready_for_follow_up",dueDate:null,phone:"281-555-0149"},
+      ];
+    },
+  });
+  const result = await submit(initialClientAiActionState, askForm("who can i call today? whats due?"));
+  assert.deepEqual(reads, [DEMO_ORG_ID]);
+  assert.equal(result.status, "success");
+  assert.equal(result.routedTo, "david");
+  assert.match(result.answer ?? "", /^I checked with David\. I found 2 overdue follow-ups/);
+  assert.match(result.answer ?? "", /1\. QA Paving:[^\n]+\n2\. QA Dent:/);
+  assert.doesNotMatch(result.answer ?? "", /QA Cold|281-555|ready_for_follow_up/);
+  assert.equal(stats().generateCalls, 0);
+  assert.equal(stats().reserveCalls, 1);
+  assert.equal(stats().loggedResponses[0], result.answer);
+});
+
+test("a routine query cannot fetch another workspace or quietly call OpenAI when David is unavailable", async () => {
+  let reads = 0;
+  const { submit, stats } = createHarness({
+    isSuperAdmin: false,
+    todayRecords: async () => { reads += 1; return null; },
+  });
+  const denied = await submit(initialClientAiActionState, askForm("What’s due?", "some-other-workspace"));
+  assert.equal(denied.status, "blocked");
+  assert.equal(reads, 0);
+  const failed = await submit(initialClientAiActionState, askForm("What’s due?"));
+  assert.equal(failed.status, "failed");
+  assert.match(failed.error ?? "", /couldn’t load David/);
+  assert.equal(reads, 1);
+  assert.equal(stats().generateCalls, 0);
+  assert.equal(stats().reserveCalls, 0);
+});
