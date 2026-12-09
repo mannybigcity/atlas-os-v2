@@ -88,11 +88,11 @@ test("Lion's Den hub narrows the desk menu and stretches Summary metrics across 
   const hub = readRepo("src/components/lions-den/lions-den-client-hub.tsx");
 
   const hubBody = css.match(/\.lions-den-hub-body\s*\{[^}]+\}/)?.[0] ?? "";
-  assert.match(hubBody, /grid-template-columns:\s*9rem\s+minmax\(0,\s*1fr\)\s+3\.25rem/);
+  assert.match(hubBody, /grid-template-columns:\s*9rem\s+minmax\(0,\s*1fr\)\s+auto/);
   assert.doesNotMatch(hubBody, /12rem/);
   assert.match(
     css,
-    /\.lions-den-hub-body:has\(\.lions-den-hub-staff\[data-staff="expanded"\]\)\s*\{[^}]*grid-template-columns:\s*9rem\s+minmax\(0,\s*1fr\)\s+17rem/,
+    /\.lions-den-hub-staff\[data-staff="expanded"\]\s*\{[^}]*var\(--atlas-staff-width, 272px\)/,
   );
 
   assert.match(css, /\.ld-desk-metrics\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
