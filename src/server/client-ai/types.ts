@@ -1,3 +1,4 @@
+import type { AskAtlasTodayIntent } from "@/lib/lions-den/ask-atlas-today";
 import type { ClientAiRole } from "@/server/client-ai/guardrails";
 import type { ClientAiDailyUsage } from "@/server/client-ai/queries";
 
@@ -19,6 +20,7 @@ export type ClientAiActionState = {
   missingInputs: string[];
   error: string | null;
   dailyUsage?: ClientAiDailyUsage | null;
+  todayIntent?: AskAtlasTodayIntent;
 };
 
 export const initialClientAiActionState: ClientAiActionState = {

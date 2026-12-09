@@ -22,6 +22,8 @@ import {
   buildAskAtlasCrmSnapshot,
   formatAskAtlasCrmSnapshot,
 } from "../../lib/lions-den/ask-atlas-crm-snapshot.ts";
+import { deskDateOnly } from "../../lib/desk-time.ts";
+import { ASK_ATLAS_TODAY_RECORD_LIMIT, askAtlasTodayIntent, formatAskAtlasToday, type AskAtlasTodayRecord } from "../../lib/lions-den/ask-atlas-today.ts";
 import {
   decideClientAiRoute,
   getClientAiRoleSpec,
@@ -106,6 +108,7 @@ export type ClientAiRequestDeps = {
     request: OpenAIStructuredTextRequest<T>,
   ) => Promise<OpenAIStructuredTextResult<T>>;
   getClientDashboardData: (organizationId: string) => Promise<DashboardLike>;
+  getAskAtlasTodayRecords: (organizationId: string, day: string) => Promise<AskAtlasTodayRecord[] | null>;
   loadRoleMarkdown: (role: ClientAiRole) => Promise<string>;
   logClientAiRequest: (input: {
     organizationId: string;
@@ -632,7 +635,11 @@ export function createSubmitClientAiRequest(deps: ClientAiRequestDeps) {
       };
     }
 
-    if (scopeMode === "business_only" && !isLionDenJobPrompt(prompt)) {
+    const todayIntent = scopeMode === "business_only" && (role === "atlas" || role === "david")
+      ? askAtlasTodayIntent(prompt)
+      : null;
+
+    if (scopeMode === "business_only" && !todayIntent && !isLionDenJobPrompt(prompt)) {
       const response = ATLAS_OFF_TOPIC_REPLY;
 
       try {
@@ -786,6 +793,51 @@ export function createSubmitClientAiRequest(deps: ClientAiRequestDeps) {
         answer: response,
         error: response,
       };
+    }
+
+    if (todayIntent) {
+      const spanish = formData.get("lang") === "es";
+      const day = deskDateOnly();
+      const records = await deps.getAskAtlasTodayRecords(organizationId, day);
+      const nextStep = spanish ? "Abre el escritorio para ver todos los registros." : "Open the desk to review all records.";
+      if (!records) {
+        return {
+          ...initialClientAiActionState,
+          status: "failed",
+          role,
+          routedTo: "david",
+          dailyUsage: currentUsage,
+          error: spanish ? "No pude leer la cola de David. Inténtalo de nuevo." : "I couldn’t load David’s queue. Try again.",
+        };
+      }
+      const answer = withStaffHandoff("david", formatAskAtlasToday({
+        records: records.slice(0, ASK_ATLAS_TODAY_RECORD_LIMIT),
+        day,
+        intent: todayIntent,
+        spanish,
+        limited: records.length > ASK_ATLAS_TODAY_RECORD_LIMIT,
+      }));
+      const dailyUsage = await commitSuccessfulAsk(deps, organizationId, currentUsage);
+      const reply = {
+        ...initialClientAiActionState,
+        status: "success",
+        role,
+        routedTo: "david",
+        scopeStatus: role === "atlas" ? "rerouted" : "in_scope",
+        answer,
+        nextStep,
+        dailyUsage,
+        todayIntent,
+      } as const;
+      try {
+        const logged = await deps.logClientAiRequest({
+          organizationId, requestedBy: user.id, role, scopeStatus: reply.scopeStatus,
+          status: "succeeded", prompt, response: answer, routedTo: "david",
+        });
+        return { ...reply, requestId: logged.id, createdAt: logged.createdAt };
+      } catch {
+        return reply;
+      }
     }
 
     const resolvedRole = decision.routedTo ?? role;

@@ -33,6 +33,29 @@ import {
   normalizeAtlasAskPlan,
 } from "@/lib/lions-den/atlas-quota";
 
+import { ASK_ATLAS_TODAY_CALL_STAGES, ASK_ATLAS_TODAY_CLOSED_STAGES, ASK_ATLAS_TODAY_RECORD_LIMIT } from "@/lib/lions-den/ask-atlas-today";
+
+async function getAskAtlasTodayRecords(organizationId: string, day: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organization_opportunities")
+    .select("id, name, stage, next_action_due, contact_phone, metadata->>national_phone_number")
+    .eq("organization_id", organizationId)
+    .not("stage", "in", `(${ASK_ATLAS_TODAY_CLOSED_STAGES.join(",")})`)
+    .or(`next_action_due.lte.${day},and(next_action_due.is.null,stage.in.(${ASK_ATLAS_TODAY_CALL_STAGES.join(",")}))`)
+    .order("next_action_due", { ascending: true, nullsFirst: false })
+    .order("name")
+    .limit(ASK_ATLAS_TODAY_RECORD_LIMIT + 1);
+  if (error) return null;
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    name: row.name as string,
+    stage: row.stage as string,
+    dueDate: row.next_action_due as string | null,
+    phone: (row.contact_phone || row.national_phone_number || null) as string | null,
+  }));
+}
+
 async function loadRoleMarkdown(role: ClientAiRole) {
   const spec = getClientAiRoleSpec(role);
   const markdownPath = path.join(
@@ -140,6 +163,7 @@ const executeClientAiRequest = createSubmitClientAiRequest({
   reserveClientAiQuestion,
   generateStructuredText,
   getClientDashboardData,
+  getAskAtlasTodayRecords,
   loadRoleMarkdown,
   logClientAiRequest,
   runHunterChatSearch: async ({ organizationId, userId, prompt }) => {

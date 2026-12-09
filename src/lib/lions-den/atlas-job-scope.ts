@@ -44,6 +44,7 @@ const JOB_KEYWORDS = [
   "talk to",
   "reach out",
   "what do i say",
+  "what should i say",
   "what to say",
   "who do i call",
   "who should i call",

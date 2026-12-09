@@ -101,6 +101,7 @@ const roleKeywordSets: Record<ClientAiRole, string[]> = {
     "who should i call",
     "who to call",
     "what do i say",
+  "what should i say",
     "what to say",
     "due today",
   ],
