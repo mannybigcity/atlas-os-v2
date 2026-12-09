@@ -7,6 +7,8 @@ import {
   isAfeOperatorDeskOrganization,
 } from "../client-portal/identity.ts";
 
+import { isOwnerFollowUpDraftEdit, savedFollowUpDraftBody } from "./follow-up-draft-state.ts";
+
 export const AFE_LIVE_DESK_COMPANIES = ["ABC Plumbing", "123 Catering", "XYZ Electric"] as const;
 
 export const ATLAS_STAFF_EMPTY_EN = "Ask about who to call today, what to say, or what is due.";
@@ -138,7 +140,7 @@ export function presentLiveDeskOpportunity<
     nextAction?: string | null;
     formattedAddress?: string | null;
     metadata?: Record<string, unknown> | null;
-    events?: Array<{ summary: string; body: string | null }>;
+    events?: Array<{ eventType?: string; actorRole?: string; summary: string; body: string | null }>;
   },
 >(
   organization: { name?: string | null; slug?: string | null } | null | undefined,
@@ -155,7 +157,8 @@ export function presentLiveDeskOpportunity<
     researchSummary:
       presentLiveDeskText(organization, opportunity.researchSummary) || opportunity.researchSummary,
     fitReason: presentOptionalText(organization, opportunity.fitReason),
-    nextAction: presentOptionalText(organization, opportunity.nextAction),
+    // Demo-label cleanup is for seed text, never for an owner’s saved wording.
+    nextAction: savedFollowUpDraftBody(opportunity) ?? presentOptionalText(organization, opportunity.nextAction),
     ...(opportunity.formattedAddress !== undefined
       ? { formattedAddress: presentOptionalText(organization, opportunity.formattedAddress) }
       : {}),
@@ -165,7 +168,7 @@ export function presentLiveDeskOpportunity<
     events: (opportunity.events ?? []).map((event) => ({
       ...event,
       summary: presentLiveDeskText(organization, event.summary) || event.summary,
-      body: presentOptionalText(organization, event.body),
+      body: isOwnerFollowUpDraftEdit(event) ? event.body : presentOptionalText(organization, event.body),
     })),
   };
 }

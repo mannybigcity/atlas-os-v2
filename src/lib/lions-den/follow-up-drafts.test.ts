@@ -13,6 +13,7 @@ import {
   followUpSentCheckIn,
   isOwnerGatedFollowUpMailto,
 } from "./follow-up-drafts.ts";
+import { FOLLOW_UP_DRAFT_EDIT_SUMMARY, savedFollowUpDraftBody } from "./follow-up-draft-state.ts";
 import { presentLiveDeskOpportunity } from "./live-desk.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -141,6 +142,55 @@ test("I sent this queues a sendable check-in a few days out and never a same-day
   assert.equal(monthEnd.nextActionDue, "2026-10-02");
 });
 
+test("a saved owner edit takes priority only while it is the current next action", () => {
+  const edit = {
+    eventType: "next_action_set",
+    actorRole: "client",
+    summary: FOLLOW_UP_DRAFT_EDIT_SUMMARY,
+    body: "Does Friday still work?\nI can come after 2.",
+  };
+  assert.equal(savedFollowUpDraftBody({ nextAction: edit.body, events: [edit] }), edit.body);
+  assert.equal(savedFollowUpDraftBody({ nextAction: "New check-in", events: [edit] }), null);
+  assert.equal(savedFollowUpDraftBody({ nextAction: null, events: [edit] }), null);
+  assert.equal(savedFollowUpDraftBody({ nextAction: edit.body, events: [] }), null);
+  assert.equal(savedFollowUpDraftBody({
+    nextAction: edit.body,
+    events: [{ ...edit, summary: "Owner changed the next task." }],
+  }), null);
+});
+
+test("a live trial keeps the owner’s exact draft wording and line breaks", () => {
+  const body = "Hi Casey,\n\nCan I send a sample invoice?";
+  const original = {
+    name: "Rivergate Pest Co",
+    nextAction: body,
+    events: [{
+      eventType: "next_action_set",
+      actorRole: "client",
+      summary: FOLLOW_UP_DRAFT_EDIT_SUMMARY,
+      body,
+    }],
+  };
+  const presented = presentLiveDeskOpportunity(
+    { name: "Cypress Pest Pros", slug: "cypress-pest-pros-trial" },
+    original,
+  );
+  assert.equal(presented.nextAction, body);
+  assert.equal(savedFollowUpDraftBody(presented), body);
+});
+
+test("both follow-up desks keep the selected workspace and reuse the saved edit in all draft controls", () => {
+  const board = readRepo("src/components/lions-den/lions-den-follow-up.tsx");
+  const screen = readRepo("src/components/lions-den/follow-up-desk-screen.tsx");
+  assert.match(screen, /returnTo=\{lionsDenHref\(workspacePath, previewOrgSlug, workspace.selectedWorkspaceSlug, workspace.clientView\)\}/);
+  assert.match(board, /const detail = savedDraftBody \?\? presentedFollowUpNextAction/);
+  assert.match(board, /draftBody: savedDraftBody \?\? \(engine\?\.body/);
+  assert.match(board, /initialBody=\{controls.savedDraftBody \?\? undefined\}/);
+  assert.match(board, /defaultValue=\{controls.draftBody\}/);
+  assert.match(board, /followUpDraftSms\(\{ phone: controls.contactPhone, body: controls.draftBody \}\)/);
+  assert.match(board, /const copyText = followUpDraftText\(\{ contactName: controls.contactName, body: controls.draftBody \}\)/);
+});
+
 test("Follow-up desk offers Email/Text/Copy/Edit/Delete plus I sent this, and Atlas never transmits", () => {
   const board = readRepo("src/components/lions-den/lions-den-follow-up.tsx");
   const copyButton = readRepo("src/components/lions-den/follow-up-copy-button.tsx");
@@ -198,7 +248,7 @@ test("Follow-up desk offers Email/Text/Copy/Edit/Delete plus I sent this, and At
   assert.doesNotMatch(actions, /sis_blocked/);
   assert.match(actions, /export async function markFollowUpSent/);
   assert.match(actions, /Owner sent the follow-up themselves\. Atlas did not email, call, or text anyone/);
-  assert.match(actions, /Owner edited the follow-up draft/);
+  assert.match(actions, /summary: FOLLOW_UP_DRAFT_EDIT_SUMMARY/);
   assert.match(actions, /Owner deleted the follow-up draft from the queue/);
   assert.match(actions, /next_action_due: null/);
   assert.match(actions, /no_outreach_sent: true/);
