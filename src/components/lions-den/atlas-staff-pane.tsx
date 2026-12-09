@@ -276,7 +276,7 @@ export function AtlasStaffPane({
           />
         </div>
         <h2 className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold tracking-wide text-[#071b42]">
-          {activeLabel}
+          Atlas
         </h2>
         {bridgeStage ? (
           <p
