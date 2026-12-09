@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { staffHandoffLine, stripStaffHandoff, withStaffHandoff } from "./atlas-staff-handoff.ts";
 import { atlasStaffCanSend } from "./atlas-staff-send.ts";
 import { clientOverviewRendersLionsDen, usesLionsDenHub } from "./client-hub.ts";
 
@@ -99,12 +100,9 @@ test("every founder Lion's Den board mounts LionsDenBoardScreen and the live Atl
   assert.match(pane, /submitClientAiRequest/);
   assert.match(pane, /atlasDeskNextHref/);
   assert.match(pane, /freshDeskChatRequests/);
-  assert.match(pane, /clientAiRoleSpecs\.map/);
-  assert.match(pane, /type="radio"/);
-  assert.match(pane, /name="role"/);
-  assert.match(pane, /setActiveRole\(spec\.role\)/);
-  assert.match(pane, /value=\{spec\.role\}/);
-  assert.doesNotMatch(pane, /value="atlas"/);
+  assert.match(pane, /name="role" type="hidden" value="atlas"/);
+  assert.doesNotMatch(pane, /type="radio"|clientAiRoleSpecs|setActiveRole/);
+  assert.match(pane, /placeholder=\{spanish \? "Habla con Atlas" : "Talk to Atlas"\}/);
   assert.doesNotMatch(pane, /atlasAskUsageLabel/);
   assert.doesNotMatch(pane, /usageLabel/);
   assert.doesNotMatch(pane, /0 \/ 5|0\/5/);
@@ -125,7 +123,7 @@ test("every founder Lion's Den board mounts LionsDenBoardScreen and the live Atl
   assert.doesNotMatch(followUp, /The fortune is in the follow-up\./);
 
   const handoff = readRepo("src/lib/lions-den/atlas-staff-handoff.ts");
-  assert.match(handoff, /Handed to DAVID/);
+  assert.match(handoff, /I checked with David/);
   assert.match(handoff, /Handed to HUNTER/);
   assert.match(handoff, /Handed to MICAH/);
 
@@ -145,4 +143,17 @@ test("every founder Lion's Den board mounts LionsDenBoardScreen and the live Atl
   const layout = readRepo("src/app/layout.tsx");
   assert.match(layout, /Inter/);
   assert.match(layout, /--font-ui/);
+});
+
+
+test("David handoff uses Manny’s wording without duplicating old chat prefixes", () => {
+  const answer = "Two estimates are due for follow-up.";
+  assert.equal(staffHandoffLine("david"), "I checked with David.");
+  assert.equal(staffHandoffLine("david", true), "Consulté con David.");
+  assert.equal(withStaffHandoff("david", answer), `I checked with David. ${answer}`);
+  for (const prefix of ["Handed to DAVID.", "I checked with David.", "Consulté con David."]) {
+    assert.equal(stripStaffHandoff("david", `${prefix} ${answer}`), answer);
+    assert.equal(withStaffHandoff("david", `${prefix} ${answer}`), `I checked with David. ${answer}`);
+  }
+  assert.equal(withStaffHandoff(null, answer), answer);
 });
