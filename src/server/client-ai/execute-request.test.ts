@@ -285,7 +285,7 @@ test("founder DEMO desk asks: in-scope 0→1, off-topic stays 1, in-scope 1→2"
   assert.equal(first.status, "success");
   assert.equal(first.error, null);
   assert.equal(first.routedTo, "david");
-  assert.match(String(first.answer), /Handed to DAVID/);
+  assert.match(String(first.answer), /^I checked with David\./);
   assert.match(String(first.answer), /ABC Plumbing/);
   assert.doesNotMatch(String(first.answer), /belongs with the coordinator/);
   assert.deepEqual(stats().markdownRoles, ["david"]);
@@ -443,7 +443,7 @@ test("DAVID CRM asks invoke the david role from workspace context, not a coordin
   assert.equal(result.routedTo, "david");
   assert.deepEqual(stats().markdownRoles, ["david"]);
   assert.deepEqual(stats().schemaNames, ["client_david_response"]);
-  assert.match(String(result.answer), /Handed to DAVID/);
+  assert.match(String(result.answer), /^I checked with David\./);
   assert.doesNotMatch(String(result.answer), /belongs with the coordinator|Switch to the coordinator/);
 });
 
@@ -455,7 +455,7 @@ test("DAVID still answers from workspace context if the model call fails", async
   const result = await submit(initialClientAiActionState, askForm(IN_SCOPE_FOLLOW_UP));
   assert.equal(result.status, "success");
   assert.equal(result.routedTo, "david");
-  assert.match(String(result.answer), /Handed to DAVID/);
+  assert.match(String(result.answer), /^I checked with David\./);
   assert.match(String(result.answer), /did not invent contacts|no open pipeline/i);
   assert.equal(stats().used, 1);
 });
