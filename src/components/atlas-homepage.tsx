@@ -21,6 +21,14 @@ type LandingCopy = {
   heroCopy: string;
   example: string;
   trial: string;
+  trialNote: string;
+  demoLink: string;
+  demoKicker: string;
+  demoTitle: string;
+  demoAlt: string;
+  demoCaption: string;
+  demoSteps: string[];
+  plansTitle: string;
   afterTrial: string;
   assessmentPrompt: string;
   assessmentLink: string;
@@ -93,6 +101,14 @@ const copy: Record<SiteLanguage, LandingCopy> = {
     heroCopy: "Keep prospects, callbacks, and next actions in one desk. You approve every customer message.",
     example: "Example: New HVAC inquiry → reminder to call → you approve the follow-up → marked booked.",
     trial: "Start 7-day free trial",
+    trialNote: "No card required.",
+    demoLink: "See how it works",
+    demoKicker: "Inside Atlas",
+    demoTitle: "From a new lead to your next follow-up",
+    demoAlt: "Hunter's review list showing businesses you can review before adding them to Prospects",
+    demoCaption: "Hunter shows businesses to review. You choose who goes into your pipeline.",
+    demoSteps: ["Find a business", "Save the prospect", "Set a follow-up"],
+    plansTitle: "Choose a plan after you try Atlas",
     afterTrial: ATLAS_QUICKSTART_AFTER_TRIAL.en,
     assessmentPrompt: "Not sure yet?",
     assessmentLink: "Take the optional business assessment",
@@ -223,6 +239,14 @@ const copy: Record<SiteLanguage, LandingCopy> = {
     heroCopy: "Mantén prospectos, devoluciones de llamada y próximos pasos en un solo escritorio. Tú apruebas cada mensaje al cliente.",
     example: "Ejemplo: Nueva consulta de HVAC → recordatorio para llamar → tú apruebas el seguimiento → marcado como reservado.",
     trial: "Iniciar prueba gratuita de 7 días",
+    trialNote: "No se requiere tarjeta.",
+    demoLink: "Mira cómo funciona",
+    demoKicker: "Por dentro de Atlas",
+    demoTitle: "De un nuevo prospecto al próximo seguimiento",
+    demoAlt: "Lista de negocios en Hunter que puedes revisar antes de agregarlos a Prospectos",
+    demoCaption: "Hunter te muestra negocios para revisar. Tú decides cuáles agregar a tu lista de prospectos.",
+    demoSteps: ["Encuentra un negocio", "Guarda el prospecto", "Programa un seguimiento"],
+    plansTitle: "Elige un plan después de probar Atlas",
     afterTrial: ATLAS_QUICKSTART_AFTER_TRIAL.es,
     assessmentPrompt: "¿Aún no estás seguro?",
     assessmentLink: "Haz la evaluación opcional del negocio",
@@ -387,45 +411,66 @@ export function AtlasHomepage({ initialLanguage = "en" }: { initialLanguage?: Si
                 </span>
                 <p>{t.example}</p>
               </article>
-              <div className="atlas-hero-plans" aria-label={language === "es" ? "Planes mensuales" : "Monthly plans"}>
-                {atlasPublicPricingPlans.map((plan) => (
-                  <article
-                    className={plan.featured ? "atlas-hero-plan featured" : "atlas-hero-plan"}
-                    key={plan.slug}
-                  >
-                    {plan.featured ? <span className="atlas-hero-plan-tag">{t.mostPopular}</span> : null}
-                    <span className="atlas-hero-plan-name">{plan.name}</span>
-                    <strong className="atlas-hero-plan-price">${plan.monthlyPrice}</strong>
-                    <span className="atlas-hero-plan-period">{t.perMonth}</span>
-                    <span className="atlas-hero-plan-setup">{atlasSetupFeeNote(plan.setupFee, language)}</span>
-                    <a className="atlas-hero-plan-cta" href={planPaymentLinks[plan.slug]} rel="noreferrer" target="_blank">
-                      {t.choose[plan.name as keyof typeof t.choose]}
-                    </a>
-                  </article>
-                ))}
-              </div>
               <div className="atlas-hero-actions">
                 <Link className="atlas-button gold" href={withSiteLanguage("/start-trial", language)}>{t.trial}</Link>
+                <a className="atlas-hero-demo-link" href="#hunter-preview">{t.demoLink} <span aria-hidden="true">↘</span></a>
               </div>
-              <p className="atlas-hero-path">{t.afterTrial}</p>
-              <p className="atlas-hero-optional">
-                {t.assessmentPrompt}{" "}
-                <Link href={withSiteLanguage("/assessment", language)}>{t.assessmentLink}</Link>
-              </p>
+              <p className="atlas-hero-path">{t.trialNote}</p>
             </div>
-            <div className="atlas-hero-art" aria-label={language === "es" ? "Atlas carga con el negocio" : "Atlas carries the business"}>
-              <div className="atlas-sun" />
+
+            <figure className="atlas-hunter-preview" id="hunter-preview" aria-labelledby="hunter-preview-title">
+              <div className="atlas-hunter-preview-heading">
+                <div>
+                  <p className="atlas-kicker">{t.demoKicker}</p>
+                  <h2 id="hunter-preview-title">{t.demoTitle}</h2>
+                </div>
+                <Image alt="" src="/atlas-holding-globe-tight.png" width={32} height={40} />
+              </div>
               <Image
-                alt={language === "es" ? "Los plomeros, dueños de HVAC, barberos, instructores y agentes inmobiliarios a quienes sirve Atlas" : "The plumbers, HVAC owners, barbers, swim instructors, and realtors Atlas serves"}
-                className="atlas-service-collage"
-                src="/atlas-service-industry-collage-landscape.png"
-                width={1536}
-                height={864}
-                priority
+                alt={t.demoAlt}
+                className="atlas-hunter-preview-image"
+                src="/marketing/desk-stills/hunter-review-pile.webp"
+                width={2880}
+                height={1785}
+                sizes="(max-width: 820px) 94vw, (max-width: 1280px) 52vw, 640px"
+                preload
               />
-              <Image className="atlas-hero-figure" alt={language === "es" ? "León de Atlas cargando el mundo" : "Atlas lion carrying a globe"} src="/atlas-holding-globe-tight.png" width={799} height={1008} priority />
-            </div>
+              <figcaption>
+                <p>{t.demoCaption}</p>
+                <ol className="atlas-hunter-preview-steps">
+                  {t.demoSteps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}</span>{step}</li>)}
+                </ol>
+              </figcaption>
+            </figure>
           </div>
+        </section>
+
+        <section className="atlas-home-plans atlas-wrap" aria-labelledby="atlas-home-plans-title">
+          <div className="atlas-home-plans-heading">
+            <h2 id="atlas-home-plans-title">{t.plansTitle}</h2>
+            <p>{t.afterTrial}</p>
+          </div>
+          <div className="atlas-home-plan-grid" aria-label={language === "es" ? "Planes mensuales" : "Monthly plans"}>
+            {atlasPublicPricingPlans.map((plan) => (
+              <article
+                className={plan.featured ? "atlas-hero-plan featured" : "atlas-hero-plan"}
+                key={plan.slug}
+              >
+                {plan.featured ? <span className="atlas-hero-plan-tag">{t.mostPopular}</span> : null}
+                <span className="atlas-hero-plan-name">{plan.name}</span>
+                <strong className="atlas-hero-plan-price">${plan.monthlyPrice}</strong>
+                <span className="atlas-hero-plan-period">{t.perMonth}</span>
+                <span className="atlas-hero-plan-setup">{atlasSetupFeeNote(plan.setupFee, language)}</span>
+                <a className="atlas-hero-plan-cta" href={planPaymentLinks[plan.slug]} rel="noreferrer" target="_blank">
+                  {t.choose[plan.name as keyof typeof t.choose]}
+                </a>
+              </article>
+            ))}
+          </div>
+          <p className="atlas-hero-optional">
+            {t.assessmentPrompt}{" "}
+            <Link href={withSiteLanguage("/assessment", language)}>{t.assessmentLink}</Link>
+          </p>
         </section>
 
         <section className="atlas-principles" aria-label={language === "es" ? "Principios de Atlas" : "Atlas principles"}>
