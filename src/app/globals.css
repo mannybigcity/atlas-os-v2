@@ -393,6 +393,8 @@ body:has(.lions-den-hub) footer {
   }
 }
 
+.atlas-staff-resize { display: none; }
+
 /* Below the desk columns, Ask Atlas is a bottom rail. Expanded, it is a sheet. */
 @media (max-width: 1279px) {
   .lions-den-hub:has(.lions-den-hub-staff[data-staff="collapsed"]) {
@@ -441,11 +443,11 @@ body:has(.lions-den-hub) footer {
     flex: 1 1 auto;
     min-height: 0;
     /* Desk menu, main, Ask Atlas. Collapsed rail until the staff pane is expanded. */
-    grid-template-columns: 9rem minmax(0, 1fr) 3.25rem;
-    transition: grid-template-columns 160ms ease;
+    grid-template-columns: 9rem minmax(0, 1fr) auto;
   }
-  .lions-den-hub-body:has(.lions-den-hub-staff[data-staff="expanded"]) {
-    grid-template-columns: 9rem minmax(0, 1fr) 17rem;
+  .lions-den-hub-body:has(.lions-den-hub-staff[data-resizing]) {
+    cursor: col-resize;
+    user-select: none;
   }
   .lions-den-hub-nav {
     min-height: 0;
@@ -463,8 +465,43 @@ body:has(.lions-den-hub) footer {
   }
   .lions-den-hub-staff {
     display: flex;
+    position: relative;
+    width: 3.25rem;
     min-height: 0;
     overflow: hidden;
+  }
+  .lions-den-hub-staff[data-staff="expanded"] {
+    /* Leave at least 60% of the viewport for the desk and its navigation. */
+    width: clamp(272px, var(--atlas-staff-width, 272px), min(704px, 40vw));
+    padding-left: 12px;
+  }
+  .atlas-staff-resize {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inset: 0 auto 0 0;
+    width: 12px;
+    z-index: 1;
+    cursor: col-resize;
+    touch-action: none;
+    background: #eee8db;
+    border-right: 1px solid #d5d0c4;
+  }
+  .atlas-staff-resize::after {
+    content: "";
+    width: 4px;
+    height: 38px;
+    border-radius: 4px;
+    background: #8a6a12;
+  }
+  .atlas-staff-resize:hover,
+  .atlas-staff-resize:focus-visible,
+  .lions-den-hub-staff[data-resizing] .atlas-staff-resize {
+    background: #f5db8b;
+  }
+  .atlas-staff-resize:focus-visible {
+    outline: 2px solid #071b42;
+    outline-offset: -2px;
   }
   .lions-den-hub-staff > * {
     flex: 1 1 auto;

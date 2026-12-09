@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useSiteLanguage } from "@/components/language-switcher";
 import { AtlasStaffPane } from "@/components/lions-den/atlas-staff-pane";
 import { ATLAS_LION_SRC } from "@/lib/lions-den/atlas-brand";
@@ -11,6 +11,14 @@ import {
   type AtlasBridgeStage,
 } from "@/lib/lions-den/atlas-bridge-copy";
 import { MICAH_TALK_EVENT } from "@/lib/lions-den/micah-starter-week";
+import {
+  ATLAS_STAFF_MAX_WIDTH,
+  ATLAS_STAFF_MIN_WIDTH,
+  atlasStaffMaxWidth,
+  atlasStaffWidthFromKey,
+  atlasStaffWidthKey,
+  clampAtlasStaffWidth,
+} from "@/lib/lions-den/atlas-staff-width";
 import type { SiteLanguage } from "@/lib/site-language";
 
 type AtlasStaffRailProps = ComponentProps<typeof AtlasStaffPane> & {
@@ -32,6 +40,11 @@ export function AtlasStaffRail({
   const spanish = language === "es";
   const [expanded, setExpanded] = useState(false);
   const [bridgeStage, setBridgeStage] = useState<AtlasBridgeStage | null>(null);
+  const [preferredWidth, setPreferredWidth] = useState(ATLAS_STAFF_MIN_WIDTH);
+  const [maxWidth, setMaxWidth] = useState(ATLAS_STAFF_MAX_WIDTH);
+  const [resizing, setResizing] = useState(false);
+  const drag = useRef<{ pointerId: number; left: number; initialWidth: number; currentWidth: number } | null>(null);
+  const staffWidth = clampAtlasStaffWidth(preferredWidth, maxWidth);
   const expandedRef = useRef(false);
   const expandRef = useRef<HTMLButtonElement>(null);
   const collapseRef = useRef<HTMLButtonElement>(null);
@@ -40,6 +53,65 @@ export function AtlasStaffRail({
   const collapseLabel = spanish ? "Contraer Pregunta a Atlas" : "Collapse Ask Atlas";
   const railLabel = spanish ? "Pregunta a Atlas" : "Ask Atlas";
   const collapseText = spanish ? "Contraer" : "Collapse";
+
+  const resizeLabel = spanish ? "Ajustar el ancho de Pregunta a Atlas" : "Resize Ask Atlas";
+
+  useEffect(() => {
+    const updateViewport = () => setMaxWidth(atlasStaffMaxWidth(window.innerWidth));
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(atlasStaffWidthKey(organizationId));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only preference
+      setPreferredWidth(clampAtlasStaffWidth(Number(saved)));
+    } catch {
+      // Resizing still works when storage is unavailable.
+    }
+  }, [organizationId]);
+
+  function saveWidth(width: number) {
+    setPreferredWidth(width);
+    try {
+      window.localStorage.setItem(atlasStaffWidthKey(organizationId), String(width));
+    } catch {
+      // The current width still applies even when it cannot be saved.
+    }
+  }
+
+  function startResize(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || drag.current) return;
+    drag.current = { pointerId: event.pointerId, left: event.clientX, initialWidth: staffWidth, currentWidth: staffWidth };
+    event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setResizing(true);
+  }
+
+  function moveResize(event: PointerEvent<HTMLDivElement>) {
+    const session = drag.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    session.currentWidth = clampAtlasStaffWidth(session.initialWidth + session.left - event.clientX, maxWidth);
+    setPreferredWidth(session.currentWidth);
+  }
+
+  function finishResize(event: PointerEvent<HTMLDivElement>) {
+    const session = drag.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    drag.current = null;
+    setResizing(false);
+    if (event.type === "pointercancel") setPreferredWidth(session.initialWidth);
+    else if (session.currentWidth !== session.initialWidth) saveWidth(session.currentWidth);
+  }
+
+  function resizeWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    const next = atlasStaffWidthFromKey(event.key, staffWidth, maxWidth);
+    if (next == null) return;
+    event.preventDefault();
+    saveWidth(next);
+  }
 
   useEffect(() => {
     expandedRef.current = expanded;
@@ -102,7 +174,30 @@ export function AtlasStaffRail({
         expanded ? "bg-[#fbfaf4]" : "bg-[#071b42]"
       }`}
       data-staff={expanded ? "expanded" : "collapsed"}
+      data-resizing={resizing || undefined}
+      style={expanded ? { "--atlas-staff-width": `${staffWidth}px` } as CSSProperties : undefined}
     >
+      {expanded ? (
+        <div
+          aria-controls="atlas-staff-pane"
+          aria-label={resizeLabel}
+          aria-orientation="vertical"
+          aria-valuemax={maxWidth}
+          aria-valuemin={ATLAS_STAFF_MIN_WIDTH}
+          aria-valuenow={staffWidth}
+          className="atlas-staff-resize"
+          onDoubleClick={() => saveWidth(ATLAS_STAFF_MIN_WIDTH)}
+          onKeyDown={resizeWithKeyboard}
+          onLostPointerCapture={finishResize}
+          onPointerCancel={finishResize}
+          onPointerDown={startResize}
+          onPointerMove={moveResize}
+          onPointerUp={finishResize}
+          role="separator"
+          tabIndex={0}
+          title={spanish ? "Arrastra para ajustar. Doble clic para restablecer." : "Drag to resize. Double-click to reset."}
+        />
+      ) : null}
       <button
         aria-controls="atlas-staff-pane"
         aria-expanded={false}
