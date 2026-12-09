@@ -9,6 +9,7 @@ export type DeskFollowUpDraftControls = {
   contactPhone?: string | null;
   contactName: string | null;
   draftBody: string;
+  savedDraftBody?: string | null;
   /** Present when Amanda can write to this prospect (a business with an email, not an inbound homeowner). */
   amanda?: AmandaDeskInfo;
   /** Recommended message for the in-desk compose box (AFE and SIS). */

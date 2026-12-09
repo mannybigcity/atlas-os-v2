@@ -18,7 +18,7 @@ import { getFollowUpOpportunities } from "@/server/opportunities/queries";
 import { amandaBusinessFromWorkspace, getAmandaSequences } from "@/server/outreach/queries";
 import { getSisDashboardData } from "@/server/sis-workspace/queries";
 import { getSiteLanguage } from "@/lib/site-language-server";
-import type { LionsDenBoard } from "@/lib/lions-den/client-hub";
+import { lionsDenHref, type LionsDenBoard } from "@/lib/lions-den/client-hub";
 
 export type FollowUpDeskSearchParams = {
   lang?: string;
@@ -107,7 +107,7 @@ export async function FollowUpDeskScreen({
             forClientView(workspace.clientView, presentLiveDeskOpportunity(primaryOrganization, item)),
           )}
           readOnly={workspace.readOnly}
-          returnTo={clientWorkspaceHref(workspacePath, previewOrgSlug, workspace.clientView)}
+          returnTo={lionsDenHref(workspacePath, previewOrgSlug, workspace.selectedWorkspaceSlug, workspace.clientView)}
           followupStatus={searchParams?.followup}
           spanish={spanish}
           workspaceSlug={workspace.selectedWorkspaceSlug || undefined}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isSuperAdminEmail } from "@/lib/env";
 import { rememberClientView } from "@/lib/lions-den/client-view";
 import { isFollowUpDeskPath } from "@/lib/lions-den/client-hub";
+import { FOLLOW_UP_DRAFT_EDIT_SUMMARY } from "@/lib/lions-den/follow-up-draft-state";
 import { followUpSentCheckIn } from "@/lib/lions-den/follow-up-drafts";
 import { safeRedirectPath } from "@/lib/paths";
 import { createClient } from "@/lib/supabase/server";
@@ -129,7 +130,7 @@ export async function updateFollowUpDraft(formData: FormData) {
     organization_id: organizationId,
     event_type: "next_action_set",
     actor_role: "client",
-    summary: "Owner edited the follow-up draft. Atlas did not email, call, or text anyone.",
+    summary: FOLLOW_UP_DRAFT_EDIT_SUMMARY,
     body: draftBody,
   });
 

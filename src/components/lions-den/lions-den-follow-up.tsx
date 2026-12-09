@@ -26,6 +26,7 @@ import {
   followUpDraftSms,
   followUpDraftText,
 } from "@/lib/lions-den/follow-up-drafts";
+import { savedFollowUpDraftBody } from "@/lib/lions-den/follow-up-draft-state";
 import { formatUsd, latestDeskQuote } from "@/lib/lions-den/desk-quote";
 import {
   buildDeskNextMessage,
@@ -181,7 +182,8 @@ export function LionsDenFollowUpBoard({
         const engine = engineOwner
           ? nextMessageFor(item, { spanish, engineOwner, linkedNotes, nowIso })
           : null;
-        const detail = presentedFollowUpNextAction(item, spanish);
+        const savedDraftBody = savedFollowUpDraftBody(item);
+        const detail = savedDraftBody ?? presentedFollowUpNextAction(item, spanish);
         return {
           id: `prospect-${item.id}`,
           title: item.name,
@@ -200,7 +202,8 @@ export function LionsDenFollowUpBoard({
                       : null),
                 ),
                 contactName: item.contactName,
-                draftBody: engine?.body || detail || item.nextAction || "",
+                draftBody: savedDraftBody ?? (engine?.body || detail || item.nextAction || ""),
+                savedDraftBody,
                 amanda: amandaInfoFor(item, amanda, spanish),
                 engine,
                 clientView,
@@ -481,6 +484,8 @@ function FollowUpDraftActions({
             <DeskEmailCompose
               engine={controls.engine ?? null}
               fromEmail={controls.fromEmail}
+              initialBody={controls.savedDraftBody ?? undefined}
+              key={controls.savedDraftBody ?? ""}
               opportunityId={controls.opportunityId}
               organizationId={controls.organizationId}
               previewOrgSlug={controls.previewOrgSlug}
@@ -535,6 +540,7 @@ function FollowUpDraftActions({
               <textarea
                 className="mt-1 min-h-28 w-full rounded-lg border border-[#d5d0c4] bg-white p-2 text-sm leading-5 text-[#071b42]"
                 defaultValue={controls.draftBody}
+                key={controls.savedDraftBody ?? ""}
                 name="draftBody"
                 required
               />
