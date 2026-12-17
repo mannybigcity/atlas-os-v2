@@ -297,3 +297,24 @@ export async function sendTrialSignupNotification(input: TrialSignupNotification
     idempotencyKey: trialSignupIdempotencyKey(input, input.emailConfirmed ? "confirmed" : "signup"),
   });
 }
+
+
+export async function sendSisBookingNotification(input: {
+  requestId: string; company: string; contact: string; email: string;
+  phone: string; service: string; details: string;
+}) {
+  const text = [
+    'Preview only. No party has been booked.',
+    `Organization: ${input.company}`, `Contact: ${input.contact}`,
+    `Email: ${input.email}`, `Phone: ${input.phone || "Not provided"}`,
+    `Activity: ${input.service}`, input.details,
+    'Review in the SIS workspace: https://atlasforentrepreneurs.com/client',
+    `Reference: ${input.requestId}`,
+  ].join('\n');
+  return sendEmail({
+    to: ["siscustomcreationstx@gmail.com"],
+    subject: `[SIS PREVIEW TEST] ${input.company}`,
+    text, html: `<pre style="font: inherit; white-space: pre-wrap">${escapeHtml(text)}</pre>`,
+    idempotencyKey: `sis-booking-preview-${input.requestId}`,
+  });
+}

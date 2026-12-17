@@ -1,0 +1,2 @@
+# Internal SIS booking trial
+/booking-preview/ is a staff test only. It requires a deploy preview, SIS_BOOKING_PREVIEW_ENABLED=true, a private SIS_BOOKING_PREVIEW_STAFF_CODE (32+ characters), a distinct SIS_BOOKING_PREVIEW_SHARED_SECRET (32+ characters), and SIS_BOOKING_PREVIEW_ATLAS_ORIGIN pointing to an isolated Atlas preview with the matching Atlas API and database migration. Set values as server-only deploy-preview settings, never in GitHub or browser code. Do not set them on production. The current customer forms remain paused.
