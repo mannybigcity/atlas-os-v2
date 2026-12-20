@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIS staff booking preview</title>
+<main style="max-width:38rem;margin:3rem auto;padding:0 1rem;font:1rem system-ui;color:#241649">
+<h1>SIS staff booking preview</h1><p>This sends one labeled test to the SIS workspace and notifies only the SIS inbox. It does not reserve a date or contact a customer.</p>
+<form id="sis-booking-preview">
+<p><label>Organization <input name="company" readonly value="Pewter's Preschool Academy"></label></p>
+<p><label>Activity <select name="service"><option>Splatter Paint Party</option><option>Paint Your Own Sign</option></select></label></p>
+<p><label>Request details <textarea name="details" required maxlength="1500">Summer 2027 splatter-paint field trip for 20 kids in Cypress. Test only.</textarea></label></p>
+<p><label>Staff preview code <input name="code" type="password" required autocomplete="off"></label></p>
+<p><label><input name="consent" type="checkbox" required> Run one labeled internal test.</label></p>
+<button type="submit">Send test request</button>
+</form><p id="sis-preview-status" role="status"></p>
+<script src="./preview.js" defer></script></main></html>

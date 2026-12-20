@@ -2,7 +2,10 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 
 const eslintConfig = [
   ...nextCoreWebVitals,
-  { ignores: [".netlify/**", ".next/**", "tmp/**"] },
+  {
+    // This declaration is checked by tsc; Next’s default parser treats .mts as JS.
+    ignores: [".netlify/**", ".next/**", "tmp/**", "src/server/sis-booking/booking-preview.d.mts"],
+  },
   {
     // Three older components set state inside effects (atlas-staff-pane,
     // lions-den-activation-checklist, micah-week-gallery). Rewriting them is
